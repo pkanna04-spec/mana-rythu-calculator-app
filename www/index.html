@@ -184,15 +184,16 @@ function printReport(){
       doc.setFont(undefined,'bold');
       doc.text('Total Farmers: '+list.length,14,y);
       doc.text('Total Time: '+fullTime(total),14,y+8);
-      const fileName='Mana_Rythu_Report_'+date+'.pdf';
+      const fileName='Mana_Rythu_Report_'+date+'_'+Date.now()+'.pdf';
       if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem){
         const pdfBase64=doc.output('datauristring').split(',')[1];
         await window.Capacitor.Plugins.Filesystem.writeFile({
-          path:fileName,
+          path:'Download/'+fileName,
           data:pdfBase64,
-          directory:'DOCUMENTS'
+          directory:'EXTERNAL_STORAGE',
+          recursive:true
         });
-        alert('PDF డౌన్‌లోడ్ అయింది! (Files > Documents ఫోల్డర్‌లో '+fileName+' చూడండి)');
+        alert('PDF డౌన్‌లోడ్ అయింది! (Files > Downloads ఫోల్డర్‌లో '+fileName+' చూడండి)');
       }else{
         doc.save(fileName);
       }
@@ -210,6 +211,7 @@ function printReport(){
     document.head.appendChild(s);
   }
 }
+
 
 $('workDate').value=today();$('noteDate').value=today();$('workDate').addEventListener('change',()=>{resetCurrent();$('daySummary').style.display='none';$('downloadPdfBtn').style.display='none';renderEntries()});
 function calculateManual(){const h=Number($('manualHours').value||0),m=Number($('manualMinutes').value||0),rate=Number($('hourRate').value||0);if(m>59||h<0||m<0||rate<0||(!h&&!m)||$('manualHours').value===''&&$('manualMinutes').value===''){alert('సరైన సమయం నమోదు చేయండి');return}const mins=h*60+m;$('manualDuration').textContent=durationText(mins);$('manualTotal').textContent=money(mins/60*rate);$('manualResult').style.display='block'}

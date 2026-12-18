@@ -112,14 +112,41 @@ function printReport(){
   if($('downloadPdfBtn').style.display==='none'){alert('ముందుగా End Day నొక్కండి');return}
   const el=$('printReport');
   el.style.display='block';
-  const makePdf=()=>{
-    html2pdf().from(el).set({
-      margin:10,
-      filename:'Mana_Rythu_Report.pdf',
-      image:{type:'jpeg',quality:0.98},
-      html2canvas:{scale:2,useCORS:true},
-      jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
-    }).save().then(()=>{el.style.display='none'});
+  const makePdf=async()=>{
+    try{
+      const worker=html2pdf().from(el).set({
+        margin:10,
+        filename:'Mana_Rythu_Report.pdf',
+        image:{type:'jpeg',quality:0.98},
+        html2canvas:{scale:2,useCORS:true},
+        jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+      });
+      if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem){
+        const pdfBase64=await worker.outputPdf('datauristring');
+        const base64Data=pdfBase64.split(',')[1];
+        const fileName='Mana_Rythu_Report_'+Date.now()+'.pdf';
+        const res=await window.Capacitor.Plugins.Filesystem.writeFile({
+          path:fileName,
+          data:base64Data,
+          directory:'DOCUMENTS'
+        });
+        el.style.display='none';
+        if(window.Capacitor.Plugins.Share){
+          await window.Capacitor.Plugins.Share.share({
+            title:'Mana Rythu Report',
+            url:res.uri
+          });
+        }else{
+          alert('PDF సేవ్ అయింది: Documents/'+fileName);
+        }
+      }else{
+        await worker.save();
+        el.style.display='none';
+      }
+    }catch(err){
+      el.style.display='none';
+      alert('PDF Error: '+err.message);
+    }
   };
   if(window.html2pdf){
     makePdf();
@@ -141,8 +168,26 @@ function renderNotes(){if(!notes.length){$('notesList').textContent='ఇంక�
 function editNote(id){const n=notes.find(x=>x.id===id);if(!n)return;$('noteId').value=n.id;$('noteTitle').value=n.title;$('noteDate').value=n.date;$('noteDescription').value=n.desc;photoData=n.photo||'';if(photoData){$('photoPreview').src=photoData;$('photoPreview').style.display='block'}else $('photoPreview').style.display='none';window.scrollTo({top:0,behavior:'smooth'})}
 function deleteNote(id){if(!confirm('ఈ నోట్ తొలగించాలా?'))return;notes=notes.filter(n=>n.id!==id);localStorage.setItem('mr_notes',JSON.stringify(notes));renderNotes()}
 function clearNoteForm(){$('noteId').value='';$('noteTitle').value='';$('noteDate').value=today();$('noteDescription').value='';$('notePhoto').value='';photoData='';$('photoPreview').src='';$('photoPreview').style.display='none'}
+if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App){
+  window.Capacitor.Plugins.App.addListener('backButton',()=>{
+    if(currentPage()!=='homePage'){
+      showPage('homePage');
+      lastBackPress=0;
+      return;
+    }
+    const now=Date.now();
+    if(now-lastBackPress<2000){
+      window.Capacitor.Plugins.App.exitApp();
+    }else{
+      lastBackPress=now;
+      showBackMessage();
+    }
+  });
+}
 renderEntries();renderNotes();
 </script>
 </body>
 </html>
+
+
 

@@ -239,7 +239,24 @@ if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App)
     }
   });
 }
-renderEntries();renderNotes();
+document.body.style.paddingBottom = '65px';
+async function startAdMob() {
+  try {
+    const AdMob = window.Capacitor?.Plugins?.AdMob;
+    if (!AdMob) return;
+    await AdMob.initialize();
+    await AdMob.showBanner({
+      adId: 'ca-app-pub-1898087495149788/3698504480',
+      adSize: 'BANNER',
+      position: 'BOTTOM_CENTER',
+      margin: 0
+    });
+  } catch (e) {}
+}
+renderEntries();
+renderNotes();
+startAdMob();
 </script>
 </body>
 </html>
+

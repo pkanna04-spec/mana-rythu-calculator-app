@@ -109,7 +109,30 @@ function endDay(){const date=$('workDate').value||today();if(current.start||curr
 function resetDay(){const date=$('workDate').value||today();if(!confirm('ఈ తేదీకి సంబంధించిన Time Calculator వివరాలన్నీ తొలగించాలా?'))return;entries=entries.filter(e=>e.date!==date);saveEntries();resetCurrent();renderEntries();$('daySummary').style.display='none';$('downloadPdfBtn').style.display='none';$('printReport').innerHTML='';dayEnded=false}
 function escapeHTML(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function buildReport(date,list){const total=list.reduce((s,e)=>s+duration(e.start,e.stop),0);$('printReport').innerHTML=`<div style="font-family:Arial,sans-serif;color:#111;padding:18px"><h2 style="text-align:center;color:#15803d;margin:0">🌾 Mana Rythu Calculator</h2><h3 style="text-align:center;margin:8px 0 2px">Daily Work Report</h3><div style="text-align:center">రోజువారీ పని నివేదిక</div><hr style="margin:12px 0"><p><b>Date:</b> ${dateLabel(date)}</p><hr><table style="width:100%;border-collapse:collapse" border="1" cellpadding="7"><thead><tr>${[['S.No.','క్రమ సంఖ్య'],['Farmer Name','రైతు పేరు'],['Start Time','ప్రారంభం'],['Stop Time','ముగింపు'],['Total Time','పని సమయం']].map(a=>`<th>${a[0]}<br>${a[1]}</th>`).join('')}</tr></thead><tbody>${list.map((e,i)=>`<tr><td>${i+1}</td><td>${escapeHTML(e.name)}</td><td>${formatTime(e.start)}</td><td>${formatTime(e.stop)}</td><td>${durationText(duration(e.start,e.stop))}</td></tr>`).join('')}</tbody></table><hr><div style="margin-top:12px"><b>Total Farmers: ${list.length}</b><div style="font-size:12px;color:#64748b">మొత్తం రైతులు</div></div><div style="margin-top:12px"><b>Total Time: ${durationText(total)}</b><div style="font-size:12px;color:#64748b">మొత్తం పని సమయం</div></div></div>`}
-function printReport(){if($('downloadPdfBtn').style.display==='none'){alert('ముందుగా End Day నొక్కండి');return}window.print()}
+function printReport(){
+  if($('downloadPdfBtn').style.display==='none'){alert('ముందుగా End Day నొక్కండి');return}
+  const el = $('printReport');
+  el.style.display = 'block';
+  const makePdf = () => {
+    html2pdf().from(el).set({
+      margin: 10,
+      filename: 'Mana_Rythu_Report.pdf',
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    }).save().then(() => { el.style.display = 'none'; });
+  };
+  if (window.html2pdf) {
+    makePdf();
+  } else {
+    const s = document.createElement('script');
+    s.src = 'https://cloudflare.com';
+    s.onload = makePdf;
+    s.onerror = () => { el.style.display = 'none'; alert('PDF డౌన్‌లోడ్ కోసం ఇంటర్నెట్ ఆన్ చేయండి'); };
+    document.head.appendChild(s);
+  }
+      }
+  
 $('workDate').value=today();$('noteDate').value=today();$('workDate').addEventListener('change',()=>{resetCurrent();$('daySummary').style.display='none';$('downloadPdfBtn').style.display='none';renderEntries()});
 function calculateManual(){const h=Number($('manualHours').value||0),m=Number($('manualMinutes').value||0),rate=Number($('hourRate').value||0);if(m>59||h<0||m<0||rate<0||(!h&&!m)||$('manualHours').value===''&&$('manualMinutes').value===''){alert('సరైన సమయం నమోదు చేయండి');return}const mins=h*60+m;$('manualDuration').textContent=durationText(mins);$('manualTotal').textContent=money(mins/60*rate);$('manualResult').style.display='block'}
 function calculateInterest(){const p=Number($('principal').value),r=Number($('interestRate').value),from=$('loanDate').value,to=$('paymentDate').value;if(!p||p<0||r<0||!from||!to){alert('అన్ని వివరాలు నమోదు చేయండి');return}const a=new Date(from+'T12:00:00'),b=new Date(to+'T12:00:00');if(b<a){alert('చెల్లింపు తేదీ ముందుగా ఉండకూడదు');return}let y=b.getFullYear()-a.getFullYear(),mo=b.getMonth()-a.getMonth(),d=b.getDate()-a.getDate();if(d<0){mo--;d+=new Date(b.getFullYear(),b.getMonth(),0).getDate()}if(mo<0){y--;mo+=12}const months=y*12+mo,interest=p*(r/100)*(months+d/30);$('interestDuration').textContent=y+' సంవత్సరాలు, '+mo+' నెలలు, '+d+' రోజులు';$('principalOut').textContent=money(p);$('interestOut').textContent=money(interest);$('grandInterest').textContent=money(p+interest);$('interestResult').style.display='block'}

@@ -23,7 +23,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies and build Android
+      - name: Install dependencies and build Signed Release APK
         run: |
           npm install
           npm install -D @capacitor/assets
@@ -31,13 +31,17 @@ jobs:
           mkdir -p assets
           cp icon-512.png assets/icon.png
           npx @capacitor/assets generate --android
+          sed -i 's|</application>|<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-1898087495149788~5807305842"/></application>|' android/app/src/main/AndroidManifest.xml
           npx cap sync android
+          keytool -genkey -v -keystore android/app/release.keystore -alias manarythu -keyalg RSA -keysize 2048 -validity 10000 -storepass manarythu123 -keypass manarythu123 -dname "CN=Mana Rythu, OU=App, O=ManaRythu, L=Hyderabad, S=Telangana, C=IN"
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-aligned.apk
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/apksigner sign --ks app/release.keystore --ks-pass pass:manarythu123 --key-pass pass:manarythu123 --out app/build/outputs/apk/release/Mana-Rythu-Calculator-Release.apk app/build/outputs/apk/release/app-aligned.apk
 
-      - name: Upload APK
+      - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: Mana-Rythu-Calculator-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Mana-Rythu-Calculator-Release-APK
+          path: android/app/build/outputs/apk/release/Mana-Rythu-Calculator-Release.apk

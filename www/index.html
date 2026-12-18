@@ -108,37 +108,66 @@ function endDay(){const date=$('workDate').value||today();if(current.start||curr
 function resetDay(){const date=$('workDate').value||today();if(!confirm('ఈ తేదీకి సంబంధించిన Time Calculator వివరాలన్నీ తొలగించాలా?'))return;entries=entries.filter(e=>e.date!==date);saveEntries();resetCurrent();renderEntries();$('daySummary').style.display='none';$('downloadPdfBtn').style.display='none';$('printReport').innerHTML='';dayEnded=false}
 function escapeHTML(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function buildReport(date,list){const total=list.reduce((s,e)=>s+duration(e.start,e.stop),0);$('printReport').innerHTML=`<div style="font-family:Arial,sans-serif;color:#111;padding:18px"><h2 style="text-align:center;color:#15803d;margin:0">🌾 Mana Rythu Calculator</h2><h3 style="text-align:center;margin:8px 0 2px">Daily Work Report</h3><div style="text-align:center">రోజువారీ పని నివేదిక</div><hr style="margin:12px 0"><p><b>Date:</b> ${dateLabel(date)}</p><hr><table style="width:100%;border-collapse:collapse" border="1" cellpadding="7"><thead><tr>${[['S.No.','క్రమ సంఖ్య'],['Farmer Name','రైతు పేరు'],['Start Time','ప్రారంభం'],['Stop Time','ముగింపు'],['Total Time','పని సమయం']].map(a=>`<th>${a[0]}<br>${a[1]}</th>`).join('')}</tr></thead><tbody>${list.map((e,i)=>`<tr><td>${i+1}</td><td>${escapeHTML(e.name)}</td><td>${formatTime(e.start)}</td><td>${formatTime(e.stop)}</td><td>${durationText(duration(e.start,e.stop))}</td></tr>`).join('')}</tbody></table><hr><div style="margin-top:12px"><b>Total Farmers: ${list.length}</b><div style="font-size:12px;color:#64748b">మొత్తం రైతులు</div></div><div style="margin-top:12px"><b>Total Time: ${durationText(total)}</b><div style="font-size:12px;color:#64748b">మొత్తం పని సమయం</div></div></div>`}
+function buildReport(date,list){
+  const total=list.reduce((s,e)=>s+duration(e.start,e.stop),0);
+  const fullTime=n=>Math.floor(n/60)+' గంటలు '+(n%60)+' నిమిషాలు';
+  $('printReport').innerHTML=`<div style="font-family:Arial,'Noto Sans Telugu',sans-serif;color:#111;background:#fff;padding:24px;width:100%">
+    <h2 style="text-align:center;color:#15803d;margin:0;font-size:24px">🌾 Mana Rythu Calculator</h2>
+    <h3 style="text-align:center;margin:8px 0 4px;font-size:20px">Daily Work Report</h3>
+    <div style="text-align:center;font-size:15px;margin-bottom:16px">రోజువారీ పని నివేదిక</div>
+    <hr style="border:0;border-top:1px solid #cbd5e1;margin:14px 0">
+    <p style="font-size:15px;margin:10px 0"><b>Date / తేదీ:</b> ${date}</p>
+    <hr style="border:0;border-top:1px solid #cbd5e1;margin:14px 0">
+    <table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:14px" border="1" cellpadding="9">
+      <thead>
+        <tr style="background:#f8fafc">
+          <th style="border:1px solid #333;text-align:center">S.No.<br>క్రమ సంఖ్య</th>
+          <th style="border:1px solid #333;text-align:center">Farmer Name<br>రైతు పేరు</th>
+          <th style="border:1px solid #333;text-align:center">Start Time<br>ప్రారంభం</th>
+          <th style="border:1px solid #333;text-align:center">Stop Time<br>ముగింపు</th>
+          <th style="border:1px solid #333;text-align:center">Total Time<br>పని సమయం</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${list.map((e,i)=>`<tr>
+          <td style="border:1px solid #333">${i+1}</td>
+          <td style="border:1px solid #333">${escapeHTML(e.name)}</td>
+          <td style="border:1px solid #333">${formatTime(e.start)}</td>
+          <td style="border:1px solid #333">${formatTime(e.stop)}</td>
+          <td style="border:1px solid #333">${fullTime(duration(e.start,e.stop))}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    <div style="margin-top:18px;font-size:16px"><b>Total Farmers: ${list.length}</b><div style="font-size:13px;color:#475569">మొత్తం రైతులు</div></div>
+    <div style="margin-top:14px;font-size:16px"><b>Total Time: ${fullTime(total)}</b><div style="font-size:13px;color:#475569">మొత్తం పని సమయం</div></div>
+  </div>`;
+}
 function printReport(){
   if($('downloadPdfBtn').style.display==='none'){alert('ముందుగా End Day నొక్కండి');return}
   const el=$('printReport');
   el.style.display='block';
+  window.scrollTo(0,document.body.scrollHeight);
   const makePdf=async()=>{
     try{
+      await new Promise(r=>setTimeout(r,300));
+      const fileName='Mana_Rythu_Report_'+($('workDate').value||today())+'.pdf';
       const worker=html2pdf().from(el).set({
-        margin:10,
-        filename:'Mana_Rythu_Report.pdf',
+        margin:8,
+        filename:fileName,
         image:{type:'jpeg',quality:0.98},
-        html2canvas:{scale:2,useCORS:true},
+        html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},
         jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
       });
       if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem){
         const pdfBase64=await worker.outputPdf('datauristring');
         const base64Data=pdfBase64.split(',')[1];
-        const fileName='Mana_Rythu_Report_'+Date.now()+'.pdf';
-        const res=await window.Capacitor.Plugins.Filesystem.writeFile({
+        await window.Capacitor.Plugins.Filesystem.writeFile({
           path:fileName,
           data:base64Data,
           directory:'DOCUMENTS'
         });
         el.style.display='none';
-        if(window.Capacitor.Plugins.Share){
-          await window.Capacitor.Plugins.Share.share({
-            title:'Mana Rythu Report',
-            url:res.uri
-          });
-        }else{
-          alert('PDF సేవ్ అయింది: Documents/'+fileName);
-        }
+        alert('PDF డౌన్‌లోడ్ అయింది! (Files > Documents ఫోల్డర్‌లో '+fileName+' చూడండి)');
       }else{
         await worker.save();
         el.style.display='none';
@@ -188,6 +217,3 @@ renderEntries();renderNotes();
 </script>
 </body>
 </html>
-
-
-

@@ -46,6 +46,7 @@ jobs:
           import android.webkit.WebView;
           import android.widget.FrameLayout;
           import android.widget.LinearLayout;
+          import android.widget.TextView;
           import com.getcapacitor.BridgeActivity;
           import com.startapp.sdk.adsbase.StartAppSDK;
           import com.startapp.sdk.adsbase.StartAppAd;
@@ -81,21 +82,30 @@ jobs:
 
                       int heightPx = (int) (50 * getResources().getDisplayMetrics().density);
                       FrameLayout adContainer = new FrameLayout(this);
-                      adContainer.setBackgroundColor(Color.parseColor("#FFFFFF"));
-                      adContainer.setVisibility(View.GONE);
+                      adContainer.setBackgroundColor(Color.parseColor("#E2E8F0"));
                       adContainer.setLayoutParams(new LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT,
                           heightPx
                       ));
 
+                      TextView brandText = new TextView(this);
+                      brandText.setText("🌾 Mana Rythu Calculator");
+                      brandText.setTextSize(12);
+                      brandText.setTextColor(Color.parseColor("#475569"));
+                      brandText.setGravity(Gravity.CENTER);
+                      adContainer.addView(brandText, new FrameLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT,
+                          ViewGroup.LayoutParams.MATCH_PARENT
+                      ));
+
                       Banner banner = new Banner(this, new BannerListener() {
                           @Override
                           public void onReceiveAd(View view) {
-                              adContainer.setVisibility(View.VISIBLE);
+                              brandText.setVisibility(View.GONE);
                           }
                           @Override
                           public void onFailedToReceiveAd(View view) {
-                              adContainer.setVisibility(View.GONE);
+                              brandText.setVisibility(View.VISIBLE);
                           }
                           @Override
                           public void onImpression(View view) {}

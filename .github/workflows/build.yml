@@ -33,10 +33,11 @@ jobs:
           npx @capacitor/assets generate --android
           sed -i 's|</application>|<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-1898087495149788~5807305842"/><meta-data android:name="com.startapp.sdk.APPLICATION_ID" android:value="211997743"/></application>|' android/app/src/main/AndroidManifest.xml
           sed -i 's/dependencies {/dependencies {\n    implementation "com.startapp:inapp-sdk:5.0.2"/' android/app/build.gradle
-          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java")
-          PKG_LINE=$(head -n 1 "$MAIN_ACT")
-          cat << EOF > "$MAIN_ACT"
-          $PKG_LINE
+          python3 -c '
+          import glob
+          path = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)[0]
+          with open(path) as f: pkg = f.readline().strip()
+          code = pkg + """
           import android.graphics.Color;
           import android.os.Bundle;
           import android.view.Gravity;
@@ -113,7 +114,9 @@ jobs:
                   });
               }
           }
-          EOF
+          """
+          with open(path, "w") as f: f.write(code)
+          '
           npx cap sync android
           keytool -genkey -v -keystore android/app/release.keystore -alias manarythu -keyalg RSA -keysize 2048 -validity 10000 -storepass manarythu123 -keypass manarythu123 -dname "CN=Mana Rythu, OU=App, O=ManaRythu, L=Hyderabad, S=Telangana, C=IN"
           cd android

@@ -43,6 +43,7 @@ jobs:
           import android.view.View;
           import android.view.ViewGroup;
           import android.webkit.WebView;
+          import android.widget.FrameLayout;
           import android.widget.LinearLayout;
           import android.widget.TextView;
           import com.getcapacitor.BridgeActivity;
@@ -79,9 +80,7 @@ jobs:
                       rootLayout.addView(webView, webParams);
 
                       int heightPx = (int) (50 * getResources().getDisplayMetrics().density);
-                      LinearLayout adContainer = new LinearLayout(this);
-                      adContainer.setOrientation(LinearLayout.VERTICAL);
-                      adContainer.setGravity(Gravity.CENTER);
+                      FrameLayout adContainer = new FrameLayout(this);
                       adContainer.setBackgroundColor(Color.parseColor("#F1F5F9"));
                       adContainer.setLayoutParams(new LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT,
@@ -92,7 +91,11 @@ jobs:
                       statusText.setText("Loading Ad...");
                       statusText.setTextSize(11);
                       statusText.setTextColor(Color.GRAY);
-                      adContainer.addView(statusText);
+                      statusText.setGravity(Gravity.CENTER);
+                      adContainer.addView(statusText, new FrameLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT,
+                          ViewGroup.LayoutParams.MATCH_PARENT
+                      ));
 
                       Banner banner = new Banner(this, new BannerListener() {
                           @Override
@@ -101,17 +104,22 @@ jobs:
                           }
                           @Override
                           public void onFailedToReceiveAd(View view) {
-                              statusText.setText("Ad error: " + view.toString());
+                              statusText.setText("No Ad: " + ((Banner) view).getErrorMessage());
                           }
                           @Override
                           public void onImpression(View view) {}
                           @Override
                           public void onClick(View view) {}
                       });
-                      adContainer.addView(banner);
+                      FrameLayout.LayoutParams bannerParams = new FrameLayout.LayoutParams(
+                          ViewGroup.LayoutParams.WRAP_CONTENT,
+                          ViewGroup.LayoutParams.WRAP_CONTENT,
+                          Gravity.CENTER
+                      );
+                      adContainer.addView(banner, bannerParams);
                       rootLayout.addView(adContainer);
                       oldParent.addView(rootLayout);
-                      banner.loadAd();
+                      banner.loadAd(320, 50);
                   });
               }
           }

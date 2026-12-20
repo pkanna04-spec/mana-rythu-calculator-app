@@ -45,7 +45,6 @@ jobs:
           import android.webkit.WebView;
           import android.widget.FrameLayout;
           import android.widget.LinearLayout;
-          import android.widget.TextView;
           import com.getcapacitor.BridgeActivity;
           import com.startapp.sdk.adsbase.StartAppSDK;
           import com.startapp.sdk.adsbase.StartAppAd;
@@ -56,7 +55,7 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  StartAppSDK.init(this, "211997743", true);
+                  StartAppSDK.init(this, "211997743", false);
                   StartAppSDK.setUserConsent(this, "pas", System.currentTimeMillis(), true);
                   StartAppAd.disableSplash();
 
@@ -81,30 +80,21 @@ jobs:
 
                       int heightPx = (int) (50 * getResources().getDisplayMetrics().density);
                       FrameLayout adContainer = new FrameLayout(this);
-                      adContainer.setBackgroundColor(Color.parseColor("#F1F5F9"));
+                      adContainer.setBackgroundColor(Color.parseColor("#FFFFFF"));
+                      adContainer.setVisibility(View.GONE);
                       adContainer.setLayoutParams(new LinearLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT,
                           heightPx
                       ));
 
-                      TextView statusText = new TextView(this);
-                      statusText.setText("Loading Ad...");
-                      statusText.setTextSize(11);
-                      statusText.setTextColor(Color.GRAY);
-                      statusText.setGravity(Gravity.CENTER);
-                      adContainer.addView(statusText, new FrameLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          ViewGroup.LayoutParams.MATCH_PARENT
-                      ));
-
                       Banner banner = new Banner(this, new BannerListener() {
                           @Override
                           public void onReceiveAd(View view) {
-                              statusText.setVisibility(View.GONE);
+                              adContainer.setVisibility(View.VISIBLE);
                           }
                           @Override
                           public void onFailedToReceiveAd(View view) {
-                              statusText.setText("No Ad: " + ((Banner) view).getErrorMessage());
+                              adContainer.setVisibility(View.GONE);
                           }
                           @Override
                           public void onImpression(View view) {}

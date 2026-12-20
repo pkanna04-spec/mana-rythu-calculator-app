@@ -37,11 +37,14 @@ jobs:
           PKG_LINE=$(head -n 1 "$MAIN_ACT")
           cat << EOF > "$MAIN_ACT"
           $PKG_LINE
+          import android.graphics.Color;
           import android.os.Bundle;
           import android.view.Gravity;
           import android.view.View;
           import android.view.ViewGroup;
-          import androidx.coordinatorlayout.widget.CoordinatorLayout;
+          import android.webkit.WebView;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
           import com.getcapacitor.BridgeActivity;
           import com.startapp.sdk.adsbase.StartAppSDK;
           import com.startapp.sdk.adsbase.StartAppAd;
@@ -55,29 +58,59 @@ jobs:
                   StartAppSDK.init(this, "211997743", true);
                   StartAppSDK.setUserConsent(this, "pas", System.currentTimeMillis(), true);
                   StartAppAd.disableSplash();
-                  this.bridge.getWebView().post(() -> {
-                      ViewGroup parent = (ViewGroup) this.bridge.getWebView().getParent();
+
+                  WebView webView = this.bridge.getWebView();
+                  webView.post(() -> {
+                      ViewGroup oldParent = (ViewGroup) webView.getParent();
+                      oldParent.removeView(webView);
+
+                      LinearLayout rootLayout = new LinearLayout(this);
+                      rootLayout.setOrientation(LinearLayout.VERTICAL);
+                      rootLayout.setLayoutParams(new ViewGroup.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT,
+                          ViewGroup.LayoutParams.MATCH_PARENT
+                      ));
+
+                      LinearLayout.LayoutParams webParams = new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT,
+                          0,
+                          1.0f
+                      );
+                      rootLayout.addView(webView, webParams);
+
+                      int heightPx = (int) (50 * getResources().getDisplayMetrics().density);
+                      LinearLayout adContainer = new LinearLayout(this);
+                      adContainer.setOrientation(LinearLayout.VERTICAL);
+                      adContainer.setGravity(Gravity.CENTER);
+                      adContainer.setBackgroundColor(Color.parseColor("#F1F5F9"));
+                      adContainer.setLayoutParams(new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT,
+                          heightPx
+                      ));
+
+                      TextView statusText = new TextView(this);
+                      statusText.setText("Loading Ad...");
+                      statusText.setTextSize(11);
+                      statusText.setTextColor(Color.GRAY);
+                      adContainer.addView(statusText);
+
                       Banner banner = new Banner(this, new BannerListener() {
                           @Override
                           public void onReceiveAd(View view) {
-                              view.setVisibility(View.VISIBLE);
-                              view.bringToFront();
+                              statusText.setVisibility(View.GONE);
                           }
                           @Override
-                          public void onFailedToReceiveAd(View view) {}
+                          public void onFailedToReceiveAd(View view) {
+                              statusText.setText("Ad error: " + view.toString());
+                          }
                           @Override
                           public void onImpression(View view) {}
                           @Override
                           public void onClick(View view) {}
                       });
-                      int heightPx = (int) (50 * getResources().getDisplayMetrics().density);
-                      CoordinatorLayout.LayoutParams params = new CoordinatorLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          heightPx
-                      );
-                      params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-                      parent.addView(banner, params);
-                      banner.showBanner();
+                      adContainer.addView(banner);
+                      rootLayout.addView(adContainer);
+                      oldParent.addView(rootLayout);
                       banner.loadAd();
                   });
               }
